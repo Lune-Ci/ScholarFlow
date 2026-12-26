@@ -1,0 +1,19 @@
+name = "scholarflow-gateway"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[vars]
+# 默认上游 LLM 走 Google Gemini 官方 OpenAI 兼容端点（免费层支持法语/多语种超高精度精译）
+UPSTREAM_LLM_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+# 上游云端语音识别备用端点（Mac 本机优先走免费 Apple Metal Whisper；Windows 朋友云端 ASR 可配 Groq 或硅基流动）
+UPSTREAM_ASR_URL = "https://api.siliconflow.cn/v1"
+FAST_MODEL = "gemini-3.5-flash-lite"
+SLOW_MODEL = "gemini-3.5-flash-lite"
+ASR_MODEL = "FunAudioLLM/SenseVoiceSmall"
+MAX_TOKENS_CAP = "2400"
+RATE_LIMIT_PER_MIN = "60"
+
+# 以下敏感配置请通过 `wrangler secret put` 写入 Cloudflare 加密环境变量（切勿写进本文件）：
+# - UPSTREAM_LLM_KEY   你的上游大模型 API Key
+# - UPSTREAM_ASR_KEY   你的上游语音识别 Key（若与 LLM 同属硅基流动/OpenAI 可留空自动复用）
+# - INVITE_CODES       逗号分隔的内测邀请码，例如: SCHOLAR-FR01,SCHOLAR-BETA,LUNE-VIP

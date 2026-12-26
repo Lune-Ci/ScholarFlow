@@ -1,0 +1,18 @@
+# Dependencies & Build Outputs
+node_modules/
+gateway/node_modules/
+gateway/.wrangler/
+dist/
+dist-electron/
+release/
+build/.ico-tmp/
+build/*.iconset/
+
+# Local Secrets, Private Docs & OS Files
+docs/private/
+*.private.md
+.env
+.env.local
+.DS_Store
+Thumbs.db
+*.log

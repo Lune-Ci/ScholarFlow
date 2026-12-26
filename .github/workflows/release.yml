@@ -1,0 +1,84 @@
+name: Build & Release (macOS + Windows)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '可选发版标签（如 v0.1.0，留空则仅上传构建产物）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform_name: macOS-arm64
+            build_cmd: npm run pack:mac
+            artifact_pattern: release/*.dmg
+          - os: windows-latest
+            platform_name: Windows-x64
+            build_cmd: npm run pack:win:nsis
+            artifact_pattern: |
+              release/*.exe
+              release/*.zip
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build & Package (${{ matrix.platform_name }})
+        run: ${{ matrix.build_cmd }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          VITE_GATEWAY_URL: ${{ vars.VITE_GATEWAY_URL || 'https://scholarflow-gateway.scholarflow-gateway.workers.dev' }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScholarFlow-${{ matrix.platform_name }}
+          path: ${{ matrix.artifact_pattern }}
+          retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/*.dmg
+            artifacts/*.exe
+            artifacts/*.zip
